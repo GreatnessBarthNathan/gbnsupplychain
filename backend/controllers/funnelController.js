@@ -58,6 +58,31 @@ function validateFunnelInput(body) {
     return { error: 'Each image description must be text no longer than 500 characters.' };
   }
   const imageDescriptions = images.map((_, index) => (requestedDescriptions[index] || '').trim());
+  const template = body.template === 'cms' ? 'cms' : 'default';
+  const cms = body.cmsContent && typeof body.cmsContent === 'object' ? body.cmsContent : {};
+  const headingSize = Number(cms.headingSize);
+  const bodySize = Number(cms.bodySize);
+  const cmsContent = {
+    heading: typeof cms.heading === 'string' ? cms.heading.slice(0, 160) : '',
+    headingSize: Number.isFinite(headingSize) ? Math.min(72, Math.max(24, headingSize)) : 42,
+    body: typeof cms.body === 'string' ? cms.body.slice(0, 3000) : '',
+    bodySize: Number.isFinite(bodySize) ? Math.min(28, Math.max(12, bodySize)) : 16,
+    backgroundColor: typeof cms.backgroundColor === 'string' && /^#[0-9a-f]{6}$/i.test(cms.backgroundColor)
+      ? cms.backgroundColor
+      : '#fafaf7',
+    imageUrl: typeof cms.imageUrl === 'string' ? cms.imageUrl.trim().slice(0, 2048) : '',
+    imageAlt: typeof cms.imageAlt === 'string' ? cms.imageAlt.slice(0, 200) : '',
+    videoUrl: typeof cms.videoUrl === 'string' ? cms.videoUrl.trim().slice(0, 2048) : '',
+    formEnabled: cms.formEnabled !== false,
+    formTitle: typeof cms.formTitle === 'string' ? cms.formTitle.slice(0, 120) : 'Place your order',
+    formButtonText: typeof cms.formButtonText === 'string' ? cms.formButtonText.slice(0, 60) : 'Yes, place my order'
+  };
+  if (cmsContent.imageUrl && !isHttpUrl(cmsContent.imageUrl)) {
+    return { error: 'CMS image URL must be a valid HTTP or HTTPS URL.' };
+  }
+  if (cmsContent.videoUrl && !isHttpsUrl(cmsContent.videoUrl)) {
+    return { error: 'CMS video URL must be a valid HTTPS URL.' };
+  }
   return {
     values: {
       name,
@@ -69,7 +94,9 @@ function validateFunnelInput(body) {
       price: numericPrice,
       regularPrice: numericRegularPrice,
       currency: currency || 'NGN',
-      pixelId
+      pixelId,
+      template,
+      cmsContent
     }
   };
 }
@@ -134,7 +161,7 @@ async function deleteFunnel(req, res, next) {
 async function getPublicFunnel(req, res, next) {
   try {
     const funnel = await Funnel.findOne({ slug: req.params.slug, active: true, archived: { $ne: true } })
-      .select('owner name productName description videoUrl images imageDescriptions price regularPrice currency pixelId slug');
+      .select('owner name productName description videoUrl images imageDescriptions price regularPrice currency pixelId template cmsContent slug');
     if (!funnel) return res.status(404).json({ message: 'This product page is no longer available.' });
     const relatedFunnels = await Funnel.find({
       owner: funnel.owner,

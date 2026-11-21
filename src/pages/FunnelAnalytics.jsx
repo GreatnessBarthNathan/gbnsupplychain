@@ -16,11 +16,18 @@ export default function FunnelAnalytics() {
   const [analytics, setAnalytics] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
-  function loadAnalytics() {
+  function loadAnalytics(start = startDate, end = endDate) {
     setLoading(true);
     setError('');
-    api('/analytics/funnels')
+    const query = new URLSearchParams();
+    if (start && end) {
+      query.set('startDate', start);
+      query.set('endDate', end);
+    }
+    api(`/analytics/funnels${query.toString() ? `?${query}` : ''}`)
       .then(setAnalytics)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -30,11 +37,41 @@ export default function FunnelAnalytics() {
     loadAnalytics();
   }, []);
 
+  function searchRange(event) {
+    event.preventDefault();
+    if (!startDate || !endDate) {
+      setError('Choose both a start date and an end date.');
+      return;
+    }
+    if (startDate > endDate) {
+      setError('Start date cannot be after end date.');
+      return;
+    }
+    loadAnalytics(startDate, endDate);
+  }
+
+  function clearRange() {
+    setStartDate('');
+    setEndDate('');
+    loadAnalytics('', '');
+  }
+
   return (
     <div className="page-content">
       <div className="page-toolbar analytics-toolbar">
         <p className="subtle-copy">Page visits across your live product funnels. Tracking starts with this release.</p>
-        <span className="analytics-period-note">UTC calendar periods · Weeks start Monday</span>
+        <form className="analytics-date-filter" onSubmit={searchRange}>
+          <label>
+            <span>From</span>
+            <input type="date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} />
+          </label>
+          <label>
+            <span>To</span>
+            <input type="date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} />
+          </label>
+          <button className="button primary" type="submit">Search</button>
+          {(startDate || endDate) && <button className="button secondary" type="button" onClick={clearRange}>Clear</button>}
+        </form>
       </div>
       {error && (
         <div className="form-error analytics-error">
@@ -68,6 +105,7 @@ export default function FunnelAnalytics() {
                       <th>THIS WEEK</th>
                       <th>THIS MONTH</th>
                       <th>ALL TIME</th>
+                      {analytics.range && <th>SELECTED RANGE</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -81,6 +119,7 @@ export default function FunnelAnalytics() {
                         <td>{numberFormat.format(funnel.weekly)}</td>
                         <td>{numberFormat.format(funnel.monthly)}</td>
                         <td><strong>{numberFormat.format(funnel.allTime)}</strong></td>
+                        {analytics.range && <td><strong>{numberFormat.format(funnel.range)}</strong></td>}
                       </tr>
                     ))}
                   </tbody>

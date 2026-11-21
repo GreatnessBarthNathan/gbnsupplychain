@@ -139,6 +139,38 @@ export default function PublicFunnel() {
       {funnel && (
         <div className='store-layout'>
           <section className='store-product'>
+            {funnel.template === 'cms' ? (
+              <div className='cms-funnel-page' style={{ backgroundColor: funnel.cmsContent?.backgroundColor || '#fafaf7' }}>
+                {funnel.cmsContent?.imageUrl && (
+                  <img
+                    className='cms-funnel-image'
+                    src={funnel.cmsContent.imageUrl}
+                    alt={funnel.cmsContent.imageAlt || funnel.productName}
+                  />
+                )}
+                {funnel.cmsContent?.videoUrl && (
+                  <video className='cms-funnel-video' src={funnel.cmsContent.videoUrl} controls playsInline />
+                )}
+                <h1 style={{ fontSize: `${funnel.cmsContent?.headingSize || 42}px` }}>
+                  {funnel.cmsContent?.heading || funnel.productName}
+                </h1>
+                <p style={{ fontSize: `${funnel.cmsContent?.bodySize || 16}px` }}>
+                  {funnel.cmsContent?.body || funnel.description || 'Discover this product and place your order below.'}
+                </p>
+                <div className='store-price-comparison'>
+                  {funnel.regularPrice > funnel.price && (
+                    <del className='store-regular-price'>{money(funnel.regularPrice, funnel.currency)}</del>
+                  )}
+                  <strong className='store-price'>{money(funnel.price, funnel.currency)}</strong>
+                </div>
+                {funnel.cmsContent?.formEnabled !== false && (
+                  <a className='button primary full store-order-cta' href='#order-form'>
+                    {funnel.cmsContent?.formButtonText || 'Yes, place my order'} <span>→</span>
+                  </a>
+                )}
+              </div>
+            ) : (
+            <>
             <div
               className={`store-image${mediaItems.length ? ' has-photo' : ''}`}
             >
@@ -238,7 +270,10 @@ export default function PublicFunnel() {
                 <span>Order today. Pay when it arrives.</span>
               </div>
             </div>
+            </>
+            )}
           </section>
+          {funnel.template !== 'cms' || funnel.cmsContent?.formEnabled !== false ? (
           <section className='store-order-panel'>
             <section className='store-faq' aria-labelledby='store-faq-heading'>
               <p className='store-overline'>NEED TO KNOW</p>
@@ -293,7 +328,7 @@ export default function PublicFunnel() {
             ) : (
               <>
                 <span className='store-overline'>READY TO MAKE IT YOURS?</span>
-                <h2 id='order-form'>Place your order</h2>
+                <h2 id='order-form'>{funnel.template === 'cms' ? (funnel.cmsContent?.formTitle || 'Place your order') : 'Place your order'}</h2>
                 <p className='store-form-intro'>
                   Only serious customers should fill this form. Please order
                   only if you’re ready to receive your items and pay on
@@ -426,7 +461,7 @@ export default function PublicFunnel() {
                     className='button primary full order-submit'
                     disabled={busy}
                   >
-                    {busy ? 'Placing your order…' : 'Yes, place my order'}{' '}
+                    {busy ? 'Placing your order…' : (funnel.template === 'cms' ? (funnel.cmsContent?.formButtonText || 'Yes, place my order') : 'Yes, place my order')}{' '}
                     <span>→</span>
                   </button>
                   <p className='secure-note'>
@@ -437,6 +472,7 @@ export default function PublicFunnel() {
               </>
             )}
           </section>
+          ) : null}
         </div>
       )}
       {funnel && (

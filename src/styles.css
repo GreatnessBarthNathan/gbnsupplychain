@@ -443,6 +443,35 @@ a {
 .analytics-toolbar .subtle-copy {
   margin: 0;
 }
+.analytics-date-filter {
+  align-items: flex-end;
+  display: flex;
+  gap: 8px;
+}
+.analytics-date-filter label {
+  display: grid;
+  gap: 4px;
+}
+.analytics-date-filter label span {
+  color: #87938d;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.analytics-date-filter input {
+  background: #fff;
+  border: 1px solid #e3e8e2;
+  border-radius: 8px;
+  color: #4b5b53;
+  font-size: 11px;
+  height: 34px;
+  padding: 0 9px;
+}
+.analytics-date-filter .button {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 12px;
+}
 .analytics-period-note {
   color: #87938d;
   font-size: 10px;
@@ -533,6 +562,9 @@ a {
   }
   .analytics-toolbar {
     align-items: flex-start;
+  }
+  .analytics-date-filter {
+    flex-wrap: wrap;
   }
 }
 @media (max-width: 430px) {
@@ -1074,6 +1106,13 @@ td small {
   font-size: 10px;
   margin: 0;
 }
+.funnel-template-label {
+  color: #397259;
+  font-size: 9px;
+  font-weight: 700;
+  margin: 5px 0 0;
+  text-transform: uppercase;
+}
 .funnel-card-footer {
   align-items: center;
   border-bottom: 1px solid #eef0ec;
@@ -1155,6 +1194,63 @@ td small {
 .funnel-image-fields > small {
   color: #939d97;
   font-size: 9px;
+}
+.template-picker,
+.cms-editor {
+  display: grid;
+  gap: 10px;
+}
+.template-picker > span {
+  color: #495a51;
+  font-size: 10px;
+  font-weight: 700;
+}
+.template-options {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+.template-options button {
+  background: #fff;
+  border: 1px solid #dde4dc;
+  border-radius: 8px;
+  color: #526158;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  text-align: left;
+}
+.template-options button.selected {
+  background: #f2f7f3;
+  border-color: #43805c;
+  box-shadow: 0 0 0 2px #43805c12;
+}
+.template-options strong {
+  color: #304438;
+  font-size: 11px;
+}
+.template-options small {
+  font-size: 9px;
+  line-height: 1.4;
+}
+.cms-editor {
+  background: #f8faf7;
+  border: 1px solid #e6ece5;
+  border-radius: 9px;
+  padding: 12px;
+}
+.cms-editor label {
+  font-size: 10px;
+}
+.cms-toggle {
+  align-items: center;
+  display: flex !important;
+  flex-direction: row;
+  gap: 7px !important;
+}
+.cms-toggle input {
+  width: auto;
 }
 .delete-image {
   color: #a95543;
@@ -1948,6 +2044,33 @@ td small {
 }
 .store-product-copy {
   padding: 25px 6px 0;
+}
+.cms-funnel-page {
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 24px;
+}
+.cms-funnel-image,
+.cms-funnel-video {
+  border-radius: 10px;
+  display: block;
+  margin-bottom: 22px;
+  max-height: 520px;
+  object-fit: cover;
+  width: 100%;
+}
+.cms-funnel-page h1 {
+  color: #25382f;
+  line-height: 1.08;
+  margin: 0 0 14px;
+  max-width: 760px;
+}
+.cms-funnel-page > p {
+  color: #536057;
+  line-height: 1.75;
+  margin: 0 0 18px;
+  max-width: 760px;
+  white-space: pre-line;
 }
 .storefront .store-overline {
   color: #566b5c;

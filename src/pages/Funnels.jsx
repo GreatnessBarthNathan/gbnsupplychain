@@ -4,7 +4,21 @@ import { api, money } from '../api';
 import LoadingIndicator from '../components/LoadingIndicator';
 import { useAuth } from '../context/AuthContext';
 
-const blank = { name: '', productName: '', description: '', videoUrl: '', images: [], price: '', regularPrice: '', currency: 'NGN', pixelId: '' };
+const blankCmsContent = {
+  heading: '',
+  headingSize: 42,
+  body: '',
+  bodySize: 16,
+  backgroundColor: '#fafaf7',
+  imageUrl: '',
+  imageAlt: '',
+  videoUrl: '',
+  formEnabled: true,
+  formTitle: 'Place your order',
+  formButtonText: 'Yes, place my order'
+};
+
+const blank = { name: '', productName: '', description: '', videoUrl: '', images: [], price: '', regularPrice: '', currency: 'NGN', pixelId: '', template: 'default', cmsContent: blankCmsContent };
 
 export default function Funnels() {
   const { user } = useAuth();
@@ -49,7 +63,9 @@ export default function Funnels() {
       price: String(funnel.price),
       regularPrice: funnel.regularPrice == null ? '' : String(funnel.regularPrice),
       currency: funnel.currency || 'NGN',
-      pixelId: funnel.pixelId || ''
+      pixelId: funnel.pixelId || '',
+      template: funnel.template || 'default',
+      cmsContent: { ...blankCmsContent, ...(funnel.cmsContent || {}) }
     });
     setError('');
     setShowForm(true);
@@ -130,7 +146,7 @@ export default function Funnels() {
         <article className="funnel-card" key={funnel._id}>
           <div className={`product-art art-${index % 4}`}>{funnel.images?.[0] ? <img src={funnel.images[0]} alt={funnel.productName} /> : funnel.videoUrl ? <span className="product-shape">▶</span> : <span className="product-shape">◈</span>}<span className="product-art-label">GBN / PRODUCT {String(index + 1).padStart(2, '0')}</span></div>
           <div className="funnel-card-body"><div className="funnel-card-top"><span className="active-mark"><i /> Live funnel</span><div className="funnel-card-actions">{isAdmin && <><button className="icon-button small-button" title="Edit funnel" aria-label={`Edit ${funnel.productName}`} onClick={() => openEditForm(funnel)}>✎</button><button className="icon-button small-button delete-button" title="Delete funnel" aria-label={`Delete ${funnel.productName}`} disabled={deletingId === funnel._id} onClick={() => deleteFunnel(funnel)}>{deletingId === funnel._id ? '…' : '×'}</button></>}<button className="icon-button small-button" title="Open funnel" aria-label={`Preview ${funnel.productName}`} onClick={() => window.open(`/f/${funnel.slug}`, '_blank', 'noopener,noreferrer')}>↗</button></div></div>
-            <h3>{funnel.productName}</h3><p className="funnel-name">{funnel.name}</p><div className="funnel-card-footer"><strong>{money(funnel.price, funnel.currency)}</strong><Link to={`/f/${funnel.slug}`} target="_blank">Preview page <span>→</span></Link></div>
+            <h3>{funnel.productName}</h3><p className="funnel-name">{funnel.name}</p><p className="funnel-template-label">{funnel.template === 'cms' ? 'Custom CMS page' : 'Default sales funnel'}</p><div className="funnel-card-footer"><strong>{money(funnel.price, funnel.currency)}</strong><Link to={`/f/${funnel.slug}`} target="_blank">Preview page <span>→</span></Link></div>
             <div className="funnel-url"><span>gbn.store/f/{funnel.slug}</span><button onClick={() => navigator.clipboard.writeText(`${window.location.origin}/f/${funnel.slug}`)}>Copy link</button></div>
           </div>
         </article>
@@ -143,6 +159,35 @@ export default function Funnels() {
           <label>Funnel name<input required maxLength="100" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Summer launch" /></label>
           <label>Product name<input required maxLength="120" value={form.productName} onChange={(e) => setForm({ ...form, productName: e.target.value })} placeholder="What are you selling?" /></label>
           <label>Product description<textarea maxLength="1200" rows="3" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What makes this product worth having?" /></label>
+          <div className="template-picker">
+            <span>Sales page pattern</span>
+            <div className="template-options">
+              <button type="button" className={form.template === 'default' ? 'selected' : ''} onClick={() => setForm({ ...form, template: 'default' })}>
+                <strong>Current sales funnel</strong><small>Default product page with gallery, benefits and order form</small>
+              </button>
+              <button type="button" className={form.template === 'cms' ? 'selected' : ''} onClick={() => setForm({ ...form, template: 'cms' })}>
+                <strong>Custom CMS page</strong><small>Choose page text, sizes, media and form options</small>
+              </button>
+            </div>
+          </div>
+          {form.template === 'cms' && <div className="cms-editor">
+            <div className="funnel-image-heading"><span>CMS page content</span></div>
+            <label>Page heading<input maxLength="160" value={form.cmsContent.heading} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, heading: e.target.value } })} placeholder={form.productName || 'Your page heading'} /></label>
+            <div className="form-row">
+              <label>Heading size (px)<input type="number" min="24" max="72" value={form.cmsContent.headingSize} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, headingSize: Number(e.target.value) } })} /></label>
+              <label>Page background<input type="color" value={form.cmsContent.backgroundColor} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, backgroundColor: e.target.value } })} /></label>
+            </div>
+            <label>Page text<textarea maxLength="3000" rows="5" value={form.cmsContent.body} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, body: e.target.value } })} placeholder="Write the page content customers will see" /></label>
+            <label>Text size (px)<input type="number" min="12" max="28" value={form.cmsContent.bodySize} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, bodySize: Number(e.target.value) } })} /></label>
+            <label>CMS image URL<input type="url" maxLength="2048" value={form.cmsContent.imageUrl} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, imageUrl: e.target.value } })} placeholder="https://…" /></label>
+            <label>Image description<input maxLength="200" value={form.cmsContent.imageAlt} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, imageAlt: e.target.value } })} placeholder="Accessible description" /></label>
+            <label>CMS video URL <span className="optional">HTTPS · OPTIONAL</span><input type="url" maxLength="2048" value={form.cmsContent.videoUrl} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, videoUrl: e.target.value } })} placeholder="https://example.com/video.mp4" /></label>
+            <label className="cms-toggle"><input type="checkbox" checked={form.cmsContent.formEnabled} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, formEnabled: e.target.checked } })} /><span>Show the order form on this page</span></label>
+            {form.cmsContent.formEnabled && <>
+              <label>Form heading<input maxLength="120" value={form.cmsContent.formTitle} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, formTitle: e.target.value } })} /></label>
+              <label>Submit button text<input maxLength="60" value={form.cmsContent.formButtonText} onChange={(e) => setForm({ ...form, cmsContent: { ...form.cmsContent, formButtonText: e.target.value } })} /></label>
+            </>}
+          </div>}
           <label>Product video URL <span className="optional">OPTIONAL · DISPLAYED FIRST</span><input type="url" maxLength="2048" value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} placeholder="https://example.com/product-video.mp4" /><small>Use a direct HTTPS link to an MP4 or WebM video. It will autoplay muted on the product page.</small></label>
           <div className="funnel-image-fields">
             <div className="funnel-image-heading"><span>Product images <span className="optional">UP TO 6</span></span>{form.images.length < 6 && <button className="row-action" type="button" onClick={addImage}>Add image +</button>}</div>

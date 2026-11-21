@@ -47,6 +47,30 @@ async function recordFunnelVisit(req, res, next) {
 async function getFunnelAnalytics(req, res, next) {
   try {
     const owner = req.workspaceOwnerId;
+    const startDateValue = typeof req.query.startDate === 'string' ? req.query.startDate.trim() : '';
+    const endDateValue = typeof req.query.endDate === 'string' ? req.query.endDate.trim() : '';
+    let range = null;
+
+    if (startDateValue || endDateValue) {
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      if (!datePattern.test(startDateValue) || !datePattern.test(endDateValue)) {
+        return res.status(400).json({ message: 'Start date and end date must use YYYY-MM-DD format.' });
+      }
+      const start = new Date(`${startDateValue}T00:00:00.000Z`);
+      const end = new Date(`${endDateValue}T00:00:00.000Z`);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())
+        || start.toISOString().slice(0, 10) !== startDateValue
+        || end.toISOString().slice(0, 10) !== endDateValue) {
+        return res.status(400).json({ message: 'Start date and end date must be valid dates.' });
+      }
+      if (start > end) {
+        return res.status(400).json({ message: 'Start date cannot be after end date.' });
+      }
+      const endExclusive = new Date(end);
+      endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
+      range = { start, endExclusive, startDate: startDateValue, endDate: endDateValue };
+    }
+
     const funnels = await Funnel.find({ owner, active: true, archived: { $ne: true } })
       .select('_id name productName slug')
       .sort({ createdAt: -1 });
@@ -60,7 +84,18 @@ async function getFunnelAnalytics(req, res, next) {
               daily: { $sum: { $cond: [{ $gte: ['$day', periods.today] }, '$visits', 0] } },
               weekly: { $sum: { $cond: [{ $gte: ['$day', periods.week] }, '$visits', 0] } },
               monthly: { $sum: { $cond: [{ $gte: ['$day', periods.month] }, '$visits', 0] } },
-              allTime: { $sum: '$visits' }
+              allTime: { $sum: '$visits' },
+              ...(range ? {
+                range: {
+                  $sum: {
+                    $cond: [
+                      { $and: [{ $gte: ['$day', range.start] }, { $lt: ['$day', range.endExclusive] }] },
+                      '$visits',
+                      0
+                    ]
+                  }
+                }
+              } : {})
             }
           }
         ])
@@ -76,7 +111,8 @@ async function getFunnelAnalytics(req, res, next) {
         daily: count.daily || 0,
         weekly: count.weekly || 0,
         monthly: count.monthly || 0,
-        allTime: count.allTime || 0
+        allTime: count.allTime || 0,
+        range: range ? count.range || 0 : null
       };
     });
     const totals = funnelCounts.reduce((result, funnel) => {
@@ -84,10 +120,15 @@ async function getFunnelAnalytics(req, res, next) {
       result.weekly += funnel.weekly;
       result.monthly += funnel.monthly;
       result.allTime += funnel.allTime;
+      if (range) result.range += funnel.range;
       return result;
-    }, { daily: 0, weekly: 0, monthly: 0, allTime: 0 });
+    }, { daily: 0, weekly: 0, monthly: 0, allTime: 0, ...(range ? { range: 0 } : {}) });
 
-    res.json({ totals, funnels: funnelCounts });
+    res.json({
+      totals,
+      funnels: funnelCounts,
+      ...(range ? { range: { startDate: range.startDate, endDate: range.endDate } } : {})
+    });
   } catch (error) {
     next(error);
   }
