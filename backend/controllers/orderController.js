@@ -311,6 +311,7 @@ async function listRiders(req, res, next) {
         .lean(),
       RiderStockTransfer.find({ owner: req.workspaceOwnerId, status: 'in_transit' })
         .populate('funnel', 'productName currency')
+        .populate('sourceRider', 'name')
         .lean()
     ]);
     const stockByRider = new Map(stock.map((item) => [item._id.toString(), item]));
@@ -370,6 +371,77 @@ async function addRiderStock(req, res, next) {
     });
     res.status(201).json(await transfer.populate('funnel', 'productName currency'));
   } catch (error) {
+    next(error);
+  }
+}
+
+async function transferRiderStock(req, res, next) {
+  let stockReserved = false;
+  let sourceRiderId;
+  let funnelId;
+  let quantity;
+  try {
+    const { targetRiderId, funnelId: requestedFunnelId, quantity: requestedQuantity } = req.body || {};
+    quantity = Number(requestedQuantity);
+    if (
+      !mongoose.isValidObjectId(req.params.id)
+      || !mongoose.isValidObjectId(targetRiderId)
+      || !mongoose.isValidObjectId(requestedFunnelId)
+    ) {
+      return res.status(400).json({ message: 'Choose a valid source rider, receiving rider, and product.' });
+    }
+    if (new mongoose.Types.ObjectId(req.params.id).equals(targetRiderId)) {
+      return res.status(400).json({ message: 'Choose a different receiving rider.' });
+    }
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
+      return res.status(400).json({ message: 'Transfer quantity must be a whole number between 1 and 10,000.' });
+    }
+
+    const [sourceRider, targetRider] = await Promise.all([
+      Rider.findOne({ _id: req.params.id, owner: req.workspaceOwnerId, active: true }),
+      Rider.findOne({ _id: targetRiderId, owner: req.workspaceOwnerId, active: true })
+    ]);
+    if (!sourceRider) return res.status(404).json({ message: 'Active source rider not found.' });
+    if (!targetRider) return res.status(404).json({ message: 'Active receiving rider not found.' });
+    if (!await Funnel.exists({ _id: requestedFunnelId, owner: req.workspaceOwnerId })) {
+      return res.status(404).json({ message: 'Product not found.' });
+    }
+
+    sourceRiderId = sourceRider.id;
+    funnelId = requestedFunnelId;
+    const reservation = await RiderStock.updateOne(
+      { owner: req.workspaceOwnerId, rider: sourceRider.id, funnel: requestedFunnelId, quantity: { $gte: quantity } },
+      { $inc: { quantity: -quantity } }
+    );
+    if (!reservation.modifiedCount) {
+      return res.status(400).json({ message: 'The source rider does not have enough available stock for that product.' });
+    }
+    stockReserved = true;
+
+    const transfer = await RiderStockTransfer.create({
+      owner: req.workspaceOwnerId,
+      rider: targetRider.id,
+      sourceRider: sourceRider.id,
+      funnel: requestedFunnelId,
+      quantity,
+      status: 'in_transit'
+    });
+    stockReserved = false;
+    res.status(201).json(await transfer.populate([
+      { path: 'funnel', select: 'productName currency' },
+      { path: 'sourceRider', select: 'name' }
+    ]));
+  } catch (error) {
+    if (stockReserved) {
+      try {
+        await RiderStock.updateOne(
+          { owner: req.workspaceOwnerId, rider: sourceRiderId, funnel: funnelId },
+          { $inc: { quantity } }
+        );
+      } catch (rollbackError) {
+        console.error('Unable to restore source rider stock after failed transfer:', rollbackError.message);
+      }
+    }
     next(error);
   }
 }
@@ -615,6 +687,7 @@ async function getRiderPortal(req, res, next) {
       .lean();
     const stockInTransit = await RiderStockTransfer.find({ owner: rider.owner, rider: rider.id, status: 'in_transit' })
       .populate('funnel', 'productName currency')
+      .populate('sourceRider', 'name')
       .sort({ sentAt: 1 })
       .lean();
     const activeOrders = orders.filter((order) => order.stage !== 'failed').map((order) => {
@@ -867,6 +940,7 @@ module.exports = {
   updateRider,
   deleteRider,
   addRiderStock,
+  transferRiderStock,
   receiveRiderStock,
   receiveRiderStockAsOwner,
   assignOrderFromRiderStock,

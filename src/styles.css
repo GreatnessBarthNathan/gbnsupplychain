@@ -2773,6 +2773,18 @@ td small {
   align-items: center;
   margin-bottom: 7px;
 }
+.rider-stock-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.rider-stock-actions .button {
+  font-size: 9px;
+  min-height: 31px;
+  padding: 6px 9px;
+}
 .rider-stock .section-heading strong {
   color: #53615b;
   font-size: 10px;

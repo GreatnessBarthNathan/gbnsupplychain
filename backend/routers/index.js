@@ -36,6 +36,7 @@ router.post('/riders', auth, requireRole('admin'), orderController.createRider);
 router.patch('/riders/:id', auth, requireRole('admin'), orderController.updateRider);
 router.delete('/riders/:id', auth, requireRole('admin'), orderController.deleteRider);
 router.post('/riders/:id/stock', auth, requireRole('admin'), orderController.addRiderStock);
+router.post('/riders/:id/stock-transfers', auth, requireRole('admin'), orderController.transferRiderStock);
 router.patch('/riders/:riderId/stock-transfers/:transferId/receive', auth, orderController.receiveRiderStockAsOwner);
 router.post('/orders/:id/assign-from-stock', auth, orderController.assignOrderFromRiderStock);
 router.get('/notifications', auth, orderController.getNotifications);
