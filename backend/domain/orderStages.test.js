@@ -7,7 +7,7 @@ test('COD orders advance through confirmation, transport, rider pickup, and deli
   assert.deepEqual(transitions.activated, ['in_transit', 'failed']);
   assert.deepEqual(transitions.in_transit, ['at_state', 'failed']);
   assert.deepEqual(transitions.at_state, ['delivered', 'failed', 'returning']);
-  assert.deepEqual(transitions.delivered, ['transferred']);
+  assert.deepEqual(transitions.delivered, ['transferred', 'failed']);
   assert.deepEqual(transitions.failed, ['returning']);
   assert.deepEqual(transitions.returning, ['returned']);
 });
@@ -20,6 +20,8 @@ test('transferred and returned orders are terminal', () => {
 test('transferred orders can only be recorded after successful delivery', () => {
   assert.equal(canMoveOrder('delivered', 'transferred', null), true);
   assert.equal(canMoveOrder('at_state', 'transferred', null), false);
+  assert.equal(canMoveOrder('delivered', 'failed', null), true);
+  assert.equal(canMoveOrder('transferred', 'failed', null), false);
 });
 
 test('failed and returning items remain in rider inventory until delivered or returned', () => {

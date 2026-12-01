@@ -8,6 +8,7 @@ const pushController = require('../controllers/pushController');
 const dashboardController = require('../controllers/dashboardController');
 const trackingController = require('../controllers/trackingController');
 const analyticsController = require('../controllers/analyticsController');
+const financeController = require('../controllers/financeController');
 
 const router = express.Router();
 
@@ -46,5 +47,7 @@ router.post('/push/subscriptions', auth, pushController.saveSubscription);
 router.delete('/push/subscriptions', auth, pushController.deleteSubscription);
 router.post('/push/test', auth, pushController.sendTestNotification);
 router.get('/dashboard', auth, dashboardController.getDashboard);
+router.get('/finance', auth, requireRole('admin'), financeController.getFinanceReport);
+router.post('/expenses', auth, requireRole('admin'), financeController.createExpense);
 
 module.exports = router;

@@ -5,7 +5,7 @@ const transitions = Object.freeze({
   at_state: ['delivered', 'failed', 'returning'],
   failed: ['returning'],
   returning: ['returned'],
-  delivered: ['transferred'],
+  delivered: ['transferred', 'failed'],
   transferred: [],
   returned: []
 });

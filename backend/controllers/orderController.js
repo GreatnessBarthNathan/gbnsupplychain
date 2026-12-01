@@ -214,6 +214,8 @@ async function createPublicOrder(req, res, next) {
       state: normalizedState,
       quantity: orderQuantity,
       total: discountedTotal,
+      costPrice: funnel.costPrice,
+      currency: funnel.currency || 'NGN',
       stageHistory: [{ stage: 'new', note: 'Order placed from product page.' }]
     });
     const notification = await Notification.create({
@@ -237,6 +239,14 @@ async function updateOrderStage(req, res, next) {
     const { stage, riderId, note, serviceCharge } = req.body;
     if (stage === 'transferred' && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Only an admin can record cash transferred to the account.' });
+    }
+    if (order.stage === 'delivered' && stage === 'failed') {
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ message: 'Only an admin can reverse a delivered order.' });
+      }
+      if (!order.rider) {
+        return res.status(400).json({ message: 'This delivered order has no assigned rider to return the product to.' });
+      }
     }
     if (order.redirectedTo) {
       return res.status(400).json({ message: 'This parcel has been transferred to another customer order and cannot be moved again.' });

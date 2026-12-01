@@ -10,7 +10,8 @@ const navItems = [
   { to: '/analytics', label: 'Funnel visits', icon: '▥' },
   { to: '/orders', label: 'Orders', icon: '▤' },
   { to: '/completed-orders', label: 'Completed orders', icon: '✓' },
-  { to: '/riders', label: 'Dispatch riders', icon: '⌖' }
+  { to: '/riders', label: 'Dispatch riders', icon: '⌖' },
+  { to: '/expenses', label: 'Expenses & profit', icon: '₦', adminOnly: true }
 ];
 
 const titles = {
@@ -19,7 +20,8 @@ const titles = {
   '/analytics': ['Funnel visits', 'See how often each product page is visited'],
   '/orders': ['Orders', 'Every order, moving forward'],
   '/completed-orders': ['Completed orders', 'Transferred and failed orders'],
-  '/riders': ['Dispatch riders', 'Keep your last-mile team in sync']
+  '/riders': ['Dispatch riders', 'Keep your last-mile team in sync'],
+  '/expenses': ['Expenses & profit', 'Track costs and see profit by period']
 };
 
 export default function AppShell() {
@@ -142,7 +144,7 @@ export default function AppShell() {
         </a>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="main-nav">
-          {navItems.map((item) => (
+          {navItems.filter((item) => !item.adminOnly || isAdmin).map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <span className="nav-icon">{item.icon}</span><span>{item.label}</span>
               {item.to === '/orders' && <span className="nav-dot" />}

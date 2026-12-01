@@ -229,6 +229,26 @@ export default function Orders({ completed = false }) {
     }
   }
 
+  async function reverseDeliveredOrder(order) {
+    if (!window.confirm(`Reverse delivery for ${order.orderNumber} and return ${order.quantity} × ${order.funnel?.productName || 'Product'} to ${order.rider?.name || 'the assigned rider'}’s available stock?`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/orders/${order._id}/stage`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          stage: 'failed',
+          note: 'Delivery reversed by admin; product returned to the rider’s available stock.'
+        })
+      });
+      load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="page-content">
       <div className="page-toolbar order-toolbar"><p className="subtle-copy">{completed ? 'Review transferred and failed COD orders.' : 'Track active COD orders from confirmation through delivery.'}</p><label className="search-field"><span>⌕</span><input aria-label="Search orders" value={search} onChange={(e) => updateSearch(e.target.value)} placeholder="Find an order…" /></label></div>
@@ -244,7 +264,7 @@ export default function Orders({ completed = false }) {
           <td>{order.quantity}</td><td>{money(order.total, order.funnel?.currency)}{order.stage === 'transferred' && <small>Rider charge: {money(order.remittanceServiceCharge, order.funnel?.currency)}<br />Transferred: {money(order.remittedAmount, order.funnel?.currency)}<br />Recorded: {new Date(order.remittedAt).toLocaleDateString()}</small>}</td>
           <td><StatusBadge stage={order.stage} />{order.rider && <small className="rider-subline">{order.rider.name} · {[order.rider.city, order.rider.state].filter(Boolean).join(', ')}</small>}{order.stockRestocked && <small>Product returned to rider stock</small>}{order.redirectedTo && <small>Parcel transferred to {order.redirectedTo.orderNumber}</small>}{order.redirectedFrom && <small>Parcel rerouted from {order.redirectedFrom.orderNumber}</small>}</td>
           <td className="tracking-link-cell"><a href={`/track/${encodeURIComponent(order.orderNumber)}`} target="_blank" rel="noreferrer">Track order ↗</a><button type="button" onClick={() => copyTrackingLink(order.orderNumber)}>{copiedTrackingLink === order.orderNumber ? 'Copied!' : 'Copy link'}</button><button type="button" onClick={() => copyRiderDetails(order)}>{copiedOrderDetails === order._id ? 'Details copied!' : 'Copy rider details'}</button></td>
-          <td>{order.redirectedTo ? <small className="transferred-order-note">Parcel transferred · no further action</small> : <>{order.stage === 'activated' && <button className="row-action" onClick={() => setStockAssignment({ order, riderId: '' })}>Assign from rider stock →</button>}{order.stage === 'failed' && order.rider && !order.stockRestocked && <button className="row-action" disabled={busy} onClick={() => openReroute(order)}>Transfer parcel →</button>}{order.stockRestocked && <><small className="transferred-order-note">Product returned to rider stock.</small><button className="row-action" onClick={() => setEditing({ id: order._id, stage: 'returning', riderId: '', note: '', serviceCharge: '' })}>Return stock to supplier →</button></>}{nextByStage[order.stage]?.length > 0 && !(order.stage === 'failed' && order.stockRestocked) && (order.stage !== 'delivered' || isAdmin) && <button className="row-action" onClick={() => setEditing({ id: order._id, stage: nextByStage[order.stage][0], riderId: '', note: '', serviceCharge: '' })}>{order.stage === 'delivered' ? 'Record transfer' : 'Move order'} <span>→</span></button>}</>}</td>
+          <td>{order.redirectedTo ? <small className="transferred-order-note">Parcel transferred · no further action</small> : <>{order.stage === 'activated' && <button className="row-action" onClick={() => setStockAssignment({ order, riderId: '' })}>Assign from rider stock →</button>}{order.stage === 'failed' && order.rider && !order.stockRestocked && <button className="row-action" disabled={busy} onClick={() => openReroute(order)}>Transfer parcel →</button>}{order.stockRestocked && <><small className="transferred-order-note">Product returned to rider stock.</small><button className="row-action" onClick={() => setEditing({ id: order._id, stage: 'returning', riderId: '', note: '', serviceCharge: '' })}>Return stock to supplier →</button></>}{order.stage === 'delivered' && isAdmin && <button className="row-action" disabled={busy} onClick={() => reverseDeliveredOrder(order)}>Undo delivery & return stock ↶</button>}{nextByStage[order.stage]?.length > 0 && !(order.stage === 'failed' && order.stockRestocked) && (order.stage !== 'delivered' || isAdmin) && <button className="row-action" onClick={() => setEditing({ id: order._id, stage: nextByStage[order.stage][0], riderId: '', note: '', serviceCharge: '' })}>{order.stage === 'delivered' ? 'Record transfer' : 'Move order'} <span>→</span></button>}</>}</td>
         </tr>) : <tr><td className="table-empty" colSpan="9">{search ? 'No orders match your search.' : completed ? 'No completed orders in this stage yet.' : 'No active orders in this stage yet.'}</td></tr>}</tbody>
       </table></div>
       {totalOrders > 0 && <nav className="orders-pagination" aria-label="Order pages">
@@ -258,7 +278,7 @@ export default function Orders({ completed = false }) {
       {editing && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setEditing(null)}><section className="modal-card stage-modal">
         <button className="modal-close" aria-label="Close" onClick={() => setEditing(null)}>×</button><p className="eyebrow">KEEP THE PROMISE MOVING</p><h2>{editing.stage === 'transferred' ? 'Record transfer to your account' : 'Update order status'}</h2><p className="modal-description">Choose the next step. Orders with a dispatch rider are counted in that rider’s bag until delivery is confirmed.</p>
         <form className="form-stack" onSubmit={saveStage}>
-          <label>Move to<select required value={editing.stage} onChange={(e) => setEditing({ ...editing, stage: e.target.value, riderId: '' })}>{(nextByStage[orders.find((order) => order._id === editing.id)?.stage] || []).map((id) => <option key={id} value={id}>{stages.find((item) => item.id === id)?.label}</option>)}</select></label>
+          <label>Move to<select required value={editing.stage} onChange={(e) => setEditing({ ...editing, stage: e.target.value, riderId: '' })}>{(nextByStage[editingOrder?.stage] || []).filter((id) => !(editingOrder?.stage === 'delivered' && id === 'failed')).map((id) => <option key={id} value={id}>{stages.find((item) => item.id === id)?.label}</option>)}</select></label>
           {editing.stage === 'at_state' && <label>Dispatch rider<select required value={editing.riderId} onChange={(e) => setEditing({ ...editing, riderId: e.target.value })}><option value="">Choose a rider in {editingOrder?.state || 'the destination state'}</option>{eligibleRiders.map((rider) => <option key={rider._id} value={rider._id}>{rider.name} · {[rider.city, rider.state].filter(Boolean).join(', ')} · {rider.inventory} items with them</option>)}</select>{eligibleRiders.length === 0 && <small>No active riders are registered in {editingOrder?.state || 'the destination state'}. Add an active rider in that state first.</small>}</label>}
           {editing.stage === 'transferred' && <><p className="modal-description">Enter the agreed rider charge. The amount to transfer is calculated from the COD total of {money(editingOrder?.total, editingOrder?.funnel?.currency)}.</p><label>Rider service charge<input required type="number" min="0" max={editingOrder?.total} step="0.01" value={editing.serviceCharge} onChange={(e) => setEditing({ ...editing, serviceCharge: e.target.value })} placeholder="Enter charge" /></label>{editing.serviceCharge !== '' && <p className="modal-description">Amount transferred to your account: {money(Math.max(0, Number(editingOrder?.total || 0) - Number(editing.serviceCharge || 0)), editingOrder?.funnel?.currency)}</p>}</>}
           <label>Update note <span className="optional">OPTIONAL</span><textarea maxLength="500" rows="2" value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} placeholder="Add a useful handover or delivery note" /></label>

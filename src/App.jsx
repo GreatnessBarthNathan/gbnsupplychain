@@ -10,6 +10,7 @@ import Riders from './pages/Riders';
 import PublicFunnel from './pages/PublicFunnel';
 import TrackOrder from './pages/TrackOrder';
 import RiderPortal from './pages/RiderPortal';
+import Finance from './pages/Finance';
 
 function Protected({ children }) {
   const { user } = useAuth();
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="orders" element={<Orders />} />
         <Route path="completed-orders" element={<Orders completed />} />
         <Route path="riders" element={<Riders />} />
+        <Route path="expenses" element={<Finance />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

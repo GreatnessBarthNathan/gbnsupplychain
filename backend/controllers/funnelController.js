@@ -24,11 +24,15 @@ function isHttpsUrl(value) {
 }
 
 function validateFunnelInput(body) {
-  const { name, productName, description, price, regularPrice, currency, pixelId } = body;
+  const { name, productName, description, price, costPrice, regularPrice, currency, pixelId } = body;
   if (!name?.trim() || !productName?.trim() || !Number.isFinite(Number(price))) {
     return { error: 'Funnel name, product name, and a valid price are required.' };
   }
   const numericPrice = Number(price);
+  const numericCostPrice = costPrice === '' || costPrice == null ? null : Number(costPrice);
+  if (numericCostPrice !== null && (!Number.isFinite(numericCostPrice) || numericCostPrice < 0)) {
+    return { error: 'Product cost price must be a valid amount of zero or more.' };
+  }
   const numericRegularPrice = regularPrice === '' || regularPrice == null
     ? null
     : Number(regularPrice);
@@ -92,6 +96,7 @@ function validateFunnelInput(body) {
       images,
       imageDescriptions,
       price: numericPrice,
+      costPrice: numericCostPrice,
       regularPrice: numericRegularPrice,
       currency: currency || 'NGN',
       pixelId,
